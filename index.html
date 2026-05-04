@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EE Reviews Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e8eaf0;
+    --text-primary: #1a1d2e;
+    --text-secondary: #6b7280;
+    --accent: #7c5cbf;
+    --accent-light: #ede9f8;
+    --green: #22c55e;
+    --green-light: #dcfce7;
+    --orange: #f97316;
+    --orange-light: #fff7ed;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+    --radius: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 28px 32px;
+    font-size: 14px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 28px;
+  }
+  .header-title h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+  }
+  .header-title p {
+    color: var(--text-secondary);
+    margin-top: 4px;
+    font-size: 13.5px;
+  }
+  .header-meta {
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: right;
+    margin-top: 4px;
+  }
+  .header-meta strong { color: var(--text-primary); }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+  .metric-icon {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .metric-icon.purple { background: var(--accent-light); color: var(--accent); }
+  .metric-icon.blue { background: #eff6ff; color: #3b82f6; }
+  .metric-icon.orange { background: var(--orange-light); color: var(--orange); }
+  .metric-icon.green { background: var(--green-light); color: var(--green); }
+  .metric-value { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
+  .metric-label { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--text-primary); margin-bottom: 4px;
+  }
+  .card-subtitle {
+    font-size: 12px; color: var(--text-secondary); margin-bottom: 18px;
+  }
+
+  /* PIE CARD */
+  .why-pay-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+  }
+  .pie-wrap { flex-shrink: 0; width: 210px; height: 210px; position: relative; }
+  .segment-table { flex: 1; }
+  .segment-table table { width: 100%; border-collapse: collapse; }
+  .segment-table th {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--text-secondary);
+    padding: 0 8px 10px 0; text-align: left;
+  }
+  .segment-table th:last-child { text-align: right; }
+  .segment-table td {
+    padding: 6px 8px 6px 0; font-size: 12.5px;
+    border-top: 1px solid #f1f3f8; vertical-align: middle;
+  }
+  .segment-table td:last-child { text-align: right; font-weight: 600; }
+  .dot {
+    display: inline-block; width: 10px; height: 10px;
+    border-radius: 50%; margin-right: 8px; flex-shrink: 0;
+  }
+  .seg-row { display: flex; align-items: center; }
+  .seg-count { text-align: center !important; color: var(--text-primary) !important; font-weight: 500 !important; }
+
+  .bar-wrap { height: 240px; }
+
+  /* PAIN TABLE */
+  .pain-table { width: 100%; border-collapse: collapse; }
+  .pain-table th {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--text-secondary);
+    padding: 0 0 10px 0; text-align: left;
+  }
+  .pain-table th:nth-child(2), .pain-table th:nth-child(3) { text-align: center; }
+  .pain-table td {
+    padding: 9px 0; border-top: 1px solid #f1f3f8;
+    font-size: 12.5px; vertical-align: middle;
+  }
+  .pain-table td:nth-child(2) { text-align: center; color: var(--text-secondary); }
+  .pain-table td:nth-child(3) { text-align: center; }
+  .pain-icon-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .pain-icon {
+    width: 40px; height: 40px; background: #fff7ed;
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+
+  .tag {
+    display: inline-block; padding: 3px 10px;
+    border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+  .tag-orange { background: #fff3e0; color: #e65100; }
+  .tag-blue { background: #e3f2fd; color: #1565c0; }
+  .tag-pink { background: #fce4ec; color: #880e4f; }
+  .tag-teal { background: #e0f2f1; color: #00695c; }
+  .tag-red { background: #fdecea; color: #c62828; }
+  .tag-purple { background: var(--accent-light); color: var(--accent); }
+
+  /* RECS */
+  .rec-icon-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .rec-icon {
+    width: 40px; height: 40px; background: var(--green-light);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .rec-list { list-style: none; }
+  .rec-item {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0; border-top: 1px solid #f1f3f8;
+  }
+  .rec-num {
+    width: 26px; height: 26px; background: var(--accent); color: #fff;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .rec-text strong { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+  .rec-text span { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* INSIGHTS */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .insights-list { list-style: none; }
+  .insight-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 9px 0; border-bottom: 1px solid #f1f3f8;
+    font-size: 13px; line-height: 1.55;
+  }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0; margin-top: 5px;
+  }
+  .insight-item strong { color: var(--text-primary); }
+  .insight-item span { color: var(--text-secondary); }
+  .new-badge {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 4px; letter-spacing: 0.5px;
+    margin-left: 8px; vertical-align: middle;
+  }
+
+  /* QUOTES */
+  .quotes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .quote-card {
+    background: #f8f9fd;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .quote-mark {
+    font-size: 28px; line-height: 1; color: var(--accent);
+    font-family: 'DM Serif Display', serif; margin-bottom: 4px; display: block;
+  }
+  .quote-text {
+    font-size: 12.5px; line-height: 1.6;
+    color: var(--text-primary); font-style: italic;
+  }
+
+  /* BOTTOM LINE */
+  .bottom-line {
+    background: #f0ecfb; border: 1px solid #ddd5f5;
+    border-radius: var(--radius); padding: 20px 28px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .bl-icon { font-size: 26px; flex-shrink: 0; }
+  .bl-text strong { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+  .bl-text p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-title">
+    <h1>EE Reviews Analyzer</h1>
+    <p>AI Powered Insights from User Reviews</p>
+  </div>
+  <div class="header-meta">Last Updated: <strong>04 May 2026</strong></div>
+</div>
+
+<!-- METRICS -->
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-icon purple">💬</div>
+    <div>
+      <div class="metric-value">23</div>
+      <div class="metric-label">Total Reviews Analyzed</div>
+    </div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon blue">🥧</div>
+    <div>
+      <div class="metric-value">10</div>
+      <div class="metric-label">Unique Segments Detected</div>
+    </div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon orange">🚩</div>
+    <div>
+      <div class="metric-value">5</div>
+      <div class="metric-label">Pain Points Identified</div>
+    </div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon green">💡</div>
+    <div>
+      <div class="metric-value">5</div>
+      <div class="metric-label">Product Recommendations</div>
+    </div>
+  </div>
+</div>
+
+<!-- ROW 2: PIE + BAR -->
+<div class="grid-2">
+  <div class="why-pay-card">
+    <div>
+      <div class="card-title">WHY USERS PAY – KEY DRIVERS</div>
+      <div class="card-subtitle">AI Segmented Reasons</div>
+      <div class="pie-wrap">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+    <div class="segment-table">
+      <table>
+        <thead>
+          <tr>
+            <th>SEGMENT</th>
+            <th style="text-align:center;">COUNT</th>
+            <th style="text-align:right;">%</th>
+          </tr>
+        </thead>
+        <tbody id="segmentBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">EMOTIONS DRIVING CONTRIBUTION</div>
+    <div class="card-subtitle">Frequency by emotion type</div>
+    <div class="bar-wrap">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ROW 3: PAIN POINTS + RECS -->
+<div class="grid-2">
+  <div class="card">
+    <div class="pain-icon-wrap">
+      <div class="pain-icon">⚠️</div>
+      <div>
+        <div class="card-title" style="margin-bottom:2px;">PAIN POINTS &amp; FRICTION</div>
+        <div class="card-subtitle" style="margin-bottom:0;">What Users Want Us to Improve</div>
+      </div>
+    </div>
+    <table class="pain-table">
+      <thead>
+        <tr>
+          <th>PAIN POINT</th>
+          <th>MENTIONS</th>
+          <th>IMPACT</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>EE Feature Overlaps &amp; Blocks Screen on Laptop</td>
+          <td>2</td>
+          <td><span class="tag tag-orange">UX / Technical</span></td>
+        </tr>
+        <tr>
+          <td>Accidental Contribution – Payment Confusion with Tarot</td>
+          <td>1</td>
+          <td><span class="tag tag-red">Process / Clarity</span></td>
+        </tr>
+        <tr>
+          <td>Couldn't Ask Questions Live – Wanted to be Unmuted</td>
+          <td>1</td>
+          <td><span class="tag tag-blue">Engagement</span></td>
+        </tr>
+        <tr>
+          <td>Content Too Generic – Expected Deeper Insights</td>
+          <td>2</td>
+          <td><span class="tag tag-pink">Content Depth</span></td>
+        </tr>
+        <tr>
+          <td>Session Didn't Cover Expected Topic (Ancestral Patterns)</td>
+          <td>1</td>
+          <td><span class="tag tag-teal">Expectation Mismatch</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="rec-icon-wrap">
+      <div class="rec-icon">✅</div>
+      <div>
+        <div class="card-title" style="margin-bottom:2px;">PRODUCT RECOMMENDATIONS</div>
+        <div class="card-subtitle" style="margin-bottom:0;">AI Suggested Actions Based on Reviews</div>
+      </div>
+    </div>
+    <ul class="rec-list">
+      <li class="rec-item">
+        <div class="rec-num">1</div>
+        <div class="rec-text">
+          <strong>Fix EE Overlay on Laptop</strong>
+          <span>The EE feature blocks screen content on laptops — prioritise a responsive, non-intrusive UI fix.</span>
+        </div>
+      </li>
+      <li class="rec-item">
+        <div class="rec-num">2</div>
+        <div class="rec-text">
+          <strong>Clarify EE Payment Flow</strong>
+          <span>Prevent accidental contributions. Add clear confirmation steps and differentiate from tarot/Q&amp;A payments.</span>
+        </div>
+      </li>
+      <li class="rec-item">
+        <div class="rec-num">3</div>
+        <div class="rec-text">
+          <strong>Enable Live Interaction</strong>
+          <span>Allow users to unmute or ask questions in real-time — it directly boosts engagement and session value.</span>
+        </div>
+      </li>
+      <li class="rec-item">
+        <div class="rec-num">4</div>
+        <div class="rec-text">
+          <strong>Deepen Content &amp; Set Expectations</strong>
+          <span>Go beyond surface-level topics. Share session agendas upfront so users know what to expect.</span>
+        </div>
+      </li>
+      <li class="rec-item">
+        <div class="rec-num">5</div>
+        <div class="rec-text">
+          <strong>Showcase Leader's Skill &amp; Authenticity</strong>
+          <span>Leader credibility drives gratitude and trust — amplify this through pre-session storytelling.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ROW 4: INSIGHTS + QUOTES -->
+<div class="bottom-grid">
+  <div class="card">
+    <div class="card-title" style="display:inline;">EMERGING INSIGHTS</div>
+    <span class="new-badge">NEW</span>
+    <div class="card-subtitle" style="margin-top:6px;">Early Signals Worth Exploring</div>
+    <ul class="insights-list">
+      <li class="insight-item">
+        <div class="insight-dot"></div>
+        <div><strong>Relief &amp; transformation are the #1 trigger</strong> <span>– users pay when they feel a genuine internal shift.</span></div>
+      </li>
+      <li class="insight-item">
+        <div class="insight-dot"></div>
+        <div><strong>Free sessions create reciprocity</strong> <span>– complimentary access makes users feel compelled to honour the exchange.</span></div>
+      </li>
+      <li class="insight-item">
+        <div class="insight-dot"></div>
+        <div><strong>Existing practitioners value EE far more</strong> <span>– users with yoga, meditation, or healing backgrounds understand energy exchange intuitively.</span></div>
+      </li>
+      <li class="insight-item">
+        <div class="insight-dot"></div>
+        <div><strong>Payment confusion is a retention risk</strong> <span>– accidental contributions damage trust, especially for returning users.</span></div>
+      </li>
+      <li class="insight-item">
+        <div class="insight-dot"></div>
+        <div><strong>Generic content breaks connection</strong> <span>– users expect unique depth, not material they can find on Google or YouTube.</span></div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">VOICE OF USERS</div>
+    <div class="card-subtitle">Real Quotes from Reviews</div>
+    <div class="quotes-grid">
+      <div class="quote-card">
+        <span class="quote-mark">"</span>
+        <div class="quote-text">The chakra was blocked and this session helped relieve it. The leader seemed genuine and kind — this inspired gratitude.</div>
+      </div>
+      <div class="quote-card">
+        <span class="quote-mark">"</span>
+        <div class="quote-text">Totally relaxed after the session — the calm itself moved me to give back.</div>
+      </div>
+      <div class="quote-card">
+        <span class="quote-mark">"</span>
+        <div class="quote-text">The EE feature is irritating as it overlaps and cuts off parts of the screen on a laptop.</div>
+      </div>
+      <div class="quote-card">
+        <span class="quote-mark">"</span>
+        <div class="quote-text">She contributed by mistake — thought the payment was for a tarot question. This caused confusion and frustration.</div>
+      </div>
+      <div class="quote-card">
+        <span class="quote-mark">"</span>
+        <div class="quote-text">The contribution was made as user is already yoga practicer. Understands importance of showing gratitude.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM LINE -->
+<div class="bottom-line">
+  <div class="bl-icon">💡</div>
+  <div class="bl-text">
+    <strong>BOTTOM LINE: Users pay when they feel transformation, trust, and genuine connection.</strong>
+    <p>Fix the EE overlay UX, eliminate payment confusion, enable live interaction, and deepen session content to drive more contributions.</p>
+  </div>
+</div>
+
+<script>
+  const SEGMENTS = [
+    { label: 'Felt Relief & Transformation',       count: 4, color: '#7c5cbf' },
+    { label: 'Emotional Connection with Leader',    count: 3, color: '#22c55e' },
+    { label: 'Calming / Meditative Experience',     count: 3, color: '#f97316' },
+    { label: 'No Specific Reason / Just Wanted to', count: 3, color: '#38bdf8' },
+    { label: 'Practitioner / Spiritual Background', count: 4, color: '#facc15' },
+    { label: 'Free Session – Wanted to Honour',     count: 1, color: '#f43f5e' },
+    { label: 'Content Resonance / Easy to Relate',  count: 2, color: '#14b8a6' },
+    { label: 'Wanted to Help / Support',            count: 1, color: '#8b5cf6' },
+    { label: 'Noticed EE Icon / Prompted by UI',    count: 1, color: '#64748b' },
+    { label: 'Accidental / Payment Confusion',      count: 1, color: '#fb7185' },
+  ];
+
+  const total = SEGMENTS.reduce((s, x) => s + x.count, 0);
+
+  // Build segment table
+  const tbody = document.getElementById('segmentBody');
+  SEGMENTS.forEach(seg => {
+    const pct = Math.round((seg.count / total) * 100);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="seg-row"><span class="dot" style="background:${seg.color}"></span>${seg.label}</div></td>
+      <td class="seg-count">${seg.count}</td>
+      <td style="text-align:right;font-weight:600;color:${seg.color}">${pct}%</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // PIE CHART
+  new Chart(document.getElementById('pieChart'), {
+    type: 'pie',
+    data: {
+      labels: SEGMENTS.map(s => s.label),
+      datasets: [{
+        data: SEGMENTS.map(s => s.count),
+        backgroundColor: SEGMENTS.map(s => s.color),
+        borderWidth: 2,
+        borderColor: '#fff',
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const pct = Math.round(ctx.parsed / total * 100);
+              return ` ${ctx.label}: ${pct}%`;
+            }
+          }
+        }
+      },
+      animation: { animateRotate: true, duration: 900 }
+    }
+  });
+
+  // BAR CHART
+  const emotions = [
+    'Gratitude',
+    'Calm & Relief',
+    'Connection & Trust',
+    'Happiness',
+    'Inspired / Moved',
+    'Confusion / Frustration',
+    'No Specific Emotion',
+  ];
+  const emoValues = [6, 4, 4, 3, 2, 2, 2];
+
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: emotions,
+      datasets: [{
+        label: 'Mentions',
+        data: emoValues,
+        backgroundColor: '#7c5cbf',
+        borderRadius: 6,
+        barThickness: 22,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, font: { size: 11 } },
+          grid: { color: '#f1f3f8' }
+        },
+        y: {
+          ticks: { font: { size: 12 }, color: '#374151' },
+          grid: { display: false }
+        }
+      },
+      animation: { duration: 800 }
+    }
+  });
+</script>
+</body>
+</html>
